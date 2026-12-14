@@ -7,18 +7,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     if: github.event.repository.name == 'postora-media' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,10 +24,28 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/configure-pages@v5
       - run: node render.mjs
+      - name: Comprobar la voz y los diseños del día siguiente en cada cambio
+        if: github.event_name == 'push'
+        run: |
+          python3 -c 'from edition import python_for_render; python_for_render()'
+          STILLS=1 .venv-night/bin/python nightly.py "$(TZ=Europe/Madrid date -d tomorrow +%F)"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ./public
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
