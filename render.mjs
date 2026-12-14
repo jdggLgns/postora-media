@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { mkdir, writeFile, cp } from 'node:fs/promises';
 import { makeVideo } from './video.mjs';
 import { channelSlot, clipPath, TOPICS } from './lineup.mjs';
@@ -22,3 +24,6 @@ for (let offset = -1; offset <= 3; offset++) {
     }
   }
 }
+
+// Mismo día de Madrid para el calendario, la galería y las ediciones con voz.
+execFileSync('python3', [fileURLToPath(new URL('./edition.py', import.meta.url)), today], { stdio: 'inherit' });
