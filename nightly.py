@@ -158,10 +158,10 @@ def lock(day,rng,offset):
     circ(d,x,y,95,'#1D2341','#495775',3)
     ts=[rng.uniform(2.65,4.35) for _ in range(3)]
     speeds=[.388+rng.random()*.038,.493+rng.random()*.046,.582+rng.random()*.047]
-    def animate(t,left,phase):
+    def animate(t):
         im=base.copy();d=ImageDraw.Draw(im)
         idx=max(0,min(2,int(t/5)))
-        dt=t-5*idx-ts[idx] if phase!='answer' else 0
+        dt=t-5*idx-ts[idx]
         if t<0: dt=-ts[0]+t*.35
         for j,(r,c) in enumerate(zip(radii,cols)):
             angle=target+math.tau*speeds[j]*[1,-1,1][j]*dt
@@ -171,33 +171,23 @@ def lock(day,rng,offset):
                 circ(d,*pt(x,y,r,a),2+(22-z)*.37,blend(INK,c,.94-.036*z))
             col=INK if math.cos(angle-target)>math.cos(span) else c
             d.polygon([pt(x,y,r+25,angle),pt(x,y,r-20,angle+24/r),pt(x,y,r-11,angle),pt(x,y,r-20,angle-24/r)],col)
-        text(d,x,y-16,'0'+str(idx+1) if phase!='answer' else '3/3',69,WHITE if phase!='answer' else GOLD,2)
-        text(d,x,y+44,'RONDA' if phase!='answer' else 'EN ORO',22,MUTED)
+        text(d,x,y-16,'0'+str(idx+1),69,WHITE,2)
+        text(d,x,y+44,'RONDA',22,MUTED)
         return im
-    return base,animate,('¡ASÍ ENCAJAN!', '¿En qué ronda lo clavaste?'),15,[5,10]
+    return animate,15,[5,10]
 
 COLS={'AZUL':'#47B4FF','ROJO':'#FF505F','VERDE':'#57F283','ROSA':'#FF79D4','ORO':'#FFD459','LILA':'#BE94FF'}
 def stroop(day,rng):
-    ac=BRANDS['ojo'][2]
     base=bg('ojo',day,'LA TRAMPA DE LA TINTA','Cuenta los aciertos de color')
     d=ImageDraw.Draw(base);names=list(COLS)
     win=sorted(rng.sample(range(30),rng.randint(5,10)))
-    cells=[]
     for i in range(30):
         x,y=218+305*(i%3),551+(i//3)*83
         w=rng.choice(names);col=w if i in win else rng.choice([n for n in names if n!=w])
         box(d,'#10142A',(x-145,y-37,x+145,y+37),16,'#444365')
         text(d,x,y,w,52,COLS[col],0,257)
-        cells.append((x,y))
-    def animate(t,left,phase):
-        im=base.copy();d=ImageDraw.Draw(im)
-        if phase=='answer':
-            for j,i in enumerate(win):
-                if t<j*.135:break
-                x,y=cells[i];box(d,None,(x-145,y-37,x+145,y+37),15,WHITE,4)
-                circ(d,x+121,y-20,18,WHITE);text(d,x+121,y-20,j+1,19,INK)
-        return im
-    return base,animate,(str(len(win))+' COINCIDENCIAS','Leer interfiere con reconocer el color.'),14,[]
+    return lambda t:base.copy(),14,[]
+
 def windows(day,rng):
     base=bg('ojo',day,'UN CAMBIO INVISIBLE','Memoriza las ventanas iluminadas')
     shown=set(rng.sample(range(36),14));on=rng.choice(sorted(set(range(36))-shown))
@@ -212,13 +202,9 @@ def windows(day,rng):
             d.line((x,y-49,x,y+49),fill='#373454',width=6);d.line((x-55,y-7,x+55,y-7),fill='#373454',width=6)
         return im
     init,black,new=grid(shown),grid(set()),grid(after)
-    def animate(t,left,phase):
-        im=(init if t<0 else black if t<.7 else new).copy()
-        if phase=='answer':
-            x,y=196+132*(on%6),633+(on//6)*120
-            circ(ImageDraw.Draw(im),x,y,78,None,'#73FFFF',7)
-        return im
-    return base,animate,('VENTANA '+'ABCDEF'[on%6]+str(1+on//6),'Solo esta se ha encendido por primera vez.'),12,[.7]
+    def animate(t):
+        return (init if t<0 else black if t<.7 else new).copy()
+    return animate,12,[.7]
 
 def levers(day,rng,idx):
     base=bg('ciencia',day,'EL BRAZO DE PALANCA','¿Cuántas pesas amarillas faltan?')
@@ -230,7 +216,6 @@ def levers(day,rng,idx):
               if (b+n)*l%r==0 and l!=r and g!=b and 5<=(b+n)*l//r<=25 and math.gcd(g*2,b)>1 and (g*2)//math.gcd(g*2,b)<=5 and b//math.gcd(g*2,b)<=5]
         g,b,left,right,n=rng.choice(opts)
     den=math.gcd(2*g,b)
-    answer=(b+n)*left//right
     d=ImageDraw.Draw(base)
     def drawRow(y,a,l,z,r):
         box(d,'#0B202A',(66,y-117,983,y+118),34,'#31535B',3)
@@ -253,20 +238,9 @@ def levers(day,rng,idx):
     drawRow(628,[1,1],2,[0]*g,4)
     drawRow(885,[2],2*g//den,[1,1],b//den)
     drawRow(1142,[2]+[0]*n,left,['?'],right)
-    no_key=base.copy()
     text(d,524,1319,'Distancia al eje en metros  ·  Esquema sin escala',28,MUTED)
-    def animate(t,lefttime,phase):
-        im=base.copy()
-        if phase=='answer':
-            im=no_key.copy()
-            l=ImageDraw.Draw(im)
-            for x,k,v in [(315,1,g),(708,2,b)]:
-                box(l,'#0F2A38',(x-153,1273,x+153,1353),32,ac,2)
-                scaleWeight(l,x-95,1313,k,.83)
-                text(l,x-36,1313,'=  '+str(v),39,WHITE)
-                scaleWeight(l,x+62,1313,0,.79)
-        return im
-    return base,animate,(str(answer)+' PESAS',f'({b} + {n}) × {left} ÷ {right} = {answer}'),22,[]
+    return lambda t:base.copy(),22,[]
+
 def probability(day,rng):
     n,m=rng.choice([(a,b) for a in range(3,10) for b in range(3,12) if a!=b])
     base=bg('ciencia',day,'EL DATO QUE LO CAMBIA','Dos extracciones sin reemplazo','PROBABILIDAD')
@@ -279,10 +253,10 @@ def probability(day,rng):
     text(d,525,1055,'Sale al menos una dorada.',50)
     good=n*(n-1)//2;allp=good+n*m;g=math.gcd(good,allp)
     opts=[f'{good//g}/{allp//g}',f'{n-1}/{n+m-1}',f'{n}/{n+m}']
-    key=opts[0];rng.shuffle(opts)
+    rng.shuffle(opts)
     for i,s in enumerate(opts):
         x=240+282*i;box(d,'#183447',(x-127,1148,x+127,1290),30,'#61EFC0');text(d,x,1220,'ABC'[i]+'  '+s,46)
-    return base,lambda *args:base.copy(),('OPCIÓN '+'ABC'[opts.index(key)]+'   ·   '+key,f'{good} pares dorados de {allp} posibles.'),21,[]
+    return lambda t:base.copy(),21,[]
 
 EVENTS=[
  (1453,'Cae Constantinopla'),(1492,'Colón llega a América'),(1498,'Vasco da Gama|llega a la India'),(1517,'Las 95 tesis|de Lutero'),(1522,'Termina la primera|vuelta al mundo'),(1543,'Copérnico publica|su modelo heliocéntrico'),(1564,'Nace Shakespeare'),(1588,'La Armada Invencible|parte de Lisboa'),(1605,'Se publica|el primer Quijote'),(1607,'Se funda Jamestown'),(1610,'Galileo observa|las lunas de Júpiter'),(1616,'Muere Cervantes'),(1620,'El Mayflower|llega a América'),(1643,'Luis XIV sube|al trono de Francia'),(1666,'Gran incendio|de Londres'),(1687,'Newton publica|los Principia'),(1707,'Nace el Reino|de Gran Bretaña'),(1755,'Terremoto de Lisboa'),(1776,'Declaración de|Independencia de EE. UU.'),(1789,'Toma de la Bastilla'),(1793,'Luis XVI es ejecutado'),(1799,'Golpe de Estado|del 18 de brumario'),(1804,'Napoleón es coronado|emperador'),(1808,'Levantamiento|del Dos de Mayo'),(1812,'Constitución de Cádiz'),(1815,'Batalla de Waterloo'),(1818,'Se publica|Frankenstein'),(1824,'Se estrena la Novena|de Beethoven'),(1837,'Victoria sube|al trono británico'),(1848,'Se publica el|Manifiesto comunista'),(1851,'Gran Exposición|de Londres'),(1859,'Darwin publica|El origen de las especies'),(1861,'Empieza la guerra|de Secesión'),(1863,'Abre el metro|de Londres'),(1869,'Se inaugura|el canal de Suez'),(1876,'Bell patenta|su teléfono'),(1883,'Abre el puente|de Brooklyn'),(1886,'Se inaugura la Estatua|de la Libertad'),(1888,'Se funda Kodak'),(1895,'Röntgen descubre|los rayos X'),(1896,'Primeros Juegos|Olímpicos modernos'),(1898,'Se descubre el radio'),(1901,'Primeros premios|Nobel'),(1903,'Vuelo de los|hermanos Wright'),(1905,'Einstein publica la|relatividad especial'),(1907,'Nace Frida Kahlo'),(1911,'Amundsen llega|al Polo Sur'),(1912,'Se hunde el Titanic'),(1914,'Abre el canal|de Panamá'),(1917,'Revolución de Octubre'),(1919,'Tratado de Versalles'),(1922,'Se descubre la tumba|de Tutankamón'),(1928,'Fleming descubre|la penicilina'),(1929,'Crac de Wall Street'),(1930,'Primer Mundial|de fútbol'),(1936,'JJ. OO. de Berlín'),(1937,'Picasso pinta|el Guernica'),(1939,'Comienza la Segunda|Guerra Mundial'),(1945,'Se funda la ONU'),(1947,'Independencia|de la India'),(1948,'Declaración Universal|de Derechos Humanos'),(1949,'Se funda la OTAN'),(1953,'Primer ascenso|confirmado al Everest'),(1957,'Lanzamiento|del Sputnik 1'),(1961,'Gagarin viaja|al espacio'),(1963,'Discurso de King|I Have a Dream'),(1969,'El Apolo 11|llega a la Luna'),(1971,'Se funda Greenpeace'),(1973,'Abre la Ópera|de Sídney'),(1975,'Se funda Microsoft'),(1977,'Se lanza la Voyager 1'),(1981,'Primer vuelo del|transbordador espacial'),(1986,'Accidente de Chernóbil'),(1989,'Cae el Muro de Berlín'),(1990,'Sale de prisión|Nelson Mandela'),(1991,'Se disuelve la URSS'),(1992,'JJ. OO. de Barcelona'),(1994,'Se inaugura|el eurotúnel'),(1996,'Nace la oveja Dolly'),(1998,'Se funda Google'),(2001,'Nace Wikipedia'),(2002,'Circulan los primeros|billetes de euro'),(2004,'Se funda Facebook'),(2005,'Se funda YouTube'),(2006,'Plutón pasa a ser|un planeta enano'),(2007,'Se presenta|el primer iPhone'),(2008,'Juegos Olímpicos|de Pekín'),(2010,'Se lanza Instagram'),(2012,'Curiosity aterriza|en Marte'),(2015,'Acuerdo de París|sobre el clima')]
@@ -314,29 +288,25 @@ def emblem(d,x,y,kind,c):
 def history(day,rng,idx):
     first=idx%3!=2
     if idx==0:
-        q=[(9,'Se funda|Nintendo','SEP','cards'),(4,'Nace Charlie|Chaplin','ABR','hat'),(3,'Se inaugura|la Torre Eiffel','MAR','tower'),(10,'Abre el|Moulin Rouge','OCT','mill')]
+        q=[('Se funda|Nintendo','cards'),('Nace Charlie|Chaplin','hat'),('Se inaugura|la Torre Eiffel','tower'),('Abre el|Moulin Rouge','mill')]
     else:
         start=(idx*31)%(len(EVENTS)-6)
-        q=[(year,name,str(year),'ABCD'[j]) for j,(year,name) in enumerate(rng.sample(EVENTS[start:start+7],4))]
-    answer=(min if first else max)(q)[0]
-    sub='Los cuatro hechos son de 1889' if not idx else 'Elige una letra antes de ver las fechas'
+        q=[(name,'ABCD'[j]) for j,(_,name) in enumerate(rng.sample(EVENTS[start:start+7],4))]
+    sub='Los cuatro hechos son de 1889' if not idx else 'Elige una letra antes de que acabe el tiempo'
     base=bg('quiz',day,'¿QUÉ PASÓ PRIMERO?' if first else '¿QUÉ PASÓ AL FINAL?',sub)
-    def grid(reveal):
-        im=base.copy();d=ImageDraw.Draw(im)
-        for i,(y,label,stamp,icon) in enumerate(q):
-            x=301+(i%2)*452;yc=718+(i//2)*418;correct=reveal and y==answer
-            col=GOLD if correct else ['#F8B96E','#CFB0FF','#63DCFF','#FF908A'][i]
-            box(d,blend(INK,col,.22 if correct else .075),(x-214,yc-192,x+214,yc+192),33,col if correct else blend(INK,col,.48),6 if correct else 3)
-            if idx==0:
-                circ(d,x-161,yc-141,31,col);text(d,x-161,yc-141,'ABCD'[i],37,INK)
-            emblem(d,x,yc-95,icon,col)
-            lines=label.split('|')
-            for j,line in enumerate(lines):text(d,x,yc+10+j*49+24*(2-len(lines)),line,43,WHITE,1,382)
-            if reveal:box(d,col,(x-90,yc+104,x+90,yc+163),28)
-            text(d,x,yc+133,stamp if reveal else '•  •  •',35,INK if reveal else col,2)
-        return im
-    init,sol=grid(False),grid(True);right=next(i for i,row in enumerate(q) if row[0]==answer)
-    return base,lambda t,l,p:(sol if p=='answer' else init).copy(),('OPCIÓN '+'ABCD'[right]+'   ·   '+('MARZO DE 1889' if not idx else str(answer)),q[right][1].replace('|',' ')+'.'),13,[]
+    d=ImageDraw.Draw(base)
+    for i,(label,icon) in enumerate(q):
+        x=301+(i%2)*452;yc=718+(i//2)*418
+        col=['#F8B96E','#CFB0FF','#63DCFF','#FF908A'][i]
+        box(d,blend(INK,col,.075),(x-214,yc-192,x+214,yc+192),33,blend(INK,col,.48),3)
+        if idx==0:
+            circ(d,x-161,yc-141,31,col);text(d,x-161,yc-141,'ABCD'[i],37,INK)
+        emblem(d,x,yc-95,icon,col)
+        lines=label.split('|')
+        for j,line in enumerate(lines):text(d,x,yc+10+j*49+24*(2-len(lines)),line,43,WHITE,1,382)
+        text(d,x,yc+133,'•  •  •',35,col,2)
+    return lambda t:base.copy(),13,[]
+
 def setup(day,key):
     n=(day-FIRST).days;rng=random.Random(day.isoformat()+key+'-A2.2')
     if key=='clavalo':mode='lock';result=lock(day,rng,n)
@@ -347,7 +317,7 @@ def setup(day,key):
         mode='balanza' if not n%2 else 'urna';result=levers(day,rng,n) if mode=='balanza' else probability(day,rng)
     return mode,result
 def show(day,key,path,stills=False):
-    mode,(base,animate,answer,duration,events)=setup(day,key)
+    mode,(animate,duration,events)=setup(day,key)
     ac=BRANDS[key][2];intro,outro=speech(key,mode)
     start=math.ceil(len(intro)/SR+.32);stop=start+duration
     end=stop+max(7,math.ceil(len(outro)/SR+1.15))
@@ -357,10 +327,15 @@ def show(day,key,path,stills=False):
             'tinta':['Ignora lo que lees.','¿Coinciden palabra y tinta?','¿Cuántas hay?'],
             'ventana':['Memoriza la cuadrícula.','Una luz cambiará de sitio.','¿Qué ventana se encenderá?'],
             'urna':['Te doy una pista.','Al menos una es dorada.','¿Y si las dos son de oro?']}[mode]
+    # Solo se conserva el último fotograma de juego, sin añadir marcas ni resultados.
+    final_board=animate(duration-1/FPS)
+    prompt={'lock':'¿En qué ronda lo clavaste?', 'tinta':'¿Cuántas coincidencias viste?',
+            'ventana':'¿Qué ventana se encendió?', 'historia':'¿Con qué letra te quedas?',
+            'balanza':'¿Cuántas pesas pondrías?', 'urna':'¿Qué opción eliges?'}[mode]
     def frame(t):
-        phase='intro' if t<start else 'game' if t<stop else 'answer'
+        phase='intro' if t<start else 'game' if t<stop else 'comments'
         elapsed=t-start;left=stop-t
-        im=animate(t-stop if phase=='answer' else elapsed,left,phase);d=ImageDraw.Draw(im)
+        im=final_board.copy() if phase=='comments' else animate(elapsed);d=ImageDraw.Draw(im)
         y=1425
         if phase=='intro':
             p=fit(t/start)
@@ -382,17 +357,27 @@ def show(day,key,path,stills=False):
             box(d,tc,(96,1530,96+max(17,711*left/duration),1555),11)
             text(d,890,1541,str(math.ceil(left)).zfill(2),77,tc,2)
             text(d,525,1642,'QUEDAN   '+str(math.ceil(left))+'   SEGUNDOS' if left>1 else 'ÚLTIMO SEGUNDO',29,MUTED,2)
-        if phase=='answer':
+        if phase=='comments':
             a=t-stop
-            box(d,ac,(91,1375,958,1477),28)
-            text(d,525,1424,answer[0],52,INK,0,825)
-            text(d,525,1524,answer[1],40,WHITE,0,866)
-            text(d,525,1616,'¿Lo lograste?' if a<1.78 else 'Déjalo en los comentarios' if a<4.2 else 'Sígueme para más vídeos',48,ac,0,868)
+            text(d,525,1416,prompt,46,WHITE,0,878)
+            box(d,ac,(92,1482,958,1597),32)
+            x=175;y=1535
+            box(d,INK,(x-41,y-28,x+41,y+24),16)
+            d.polygon([(x-20,y+18),(x-20,y+39),(x+9,y+19)],INK)
+            for i in range(3):
+                circ(d,x-19+i*19,y-2-4*math.sin(5*a-i),5.5,ac)
+            text(d,569,1538,'¿Lo lograste?' if a<1.6 else 'Déjalo en los comentarios',49,INK,0,702)
+            text(d,525,1656,'Sígueme para más vídeos',43,ac if a>=3.9 else WHITE,0,866)
         return im
+    # Impide resaltar una opción o dibujar la solución durante el cierre.
+    frozen = frame(stop-1/FPS).crop((0,0,W,1360)).tobytes()
+    for instant in [stop,stop+1.7,stop+3.1,end-1/FPS]:
+        if frame(instant).crop((0,0,W,1360)).tobytes()!=frozen:
+            raise RuntimeError('El cierre ha modificado el tablero')
     if stills:
         for i,t in enumerate([.85,start+1.62,stop+3.1]):frame(t).resize((324,576),Image.Resampling.LANCZOS).save('/tmp/'+key+str(i)+'.jpg',quality=94)
         return
-    print(day,key,mode,start,stop,end,answer,flush=True)
+    print(day,key,mode,start,stop,end,'comentarios',flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         snd=Path(tmp)/'track.raw'
         audio(intro,outro,start,stop,end,list(BRANDS).index(key),[start+e for e in events]).tofile(snd)

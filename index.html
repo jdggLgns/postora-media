@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:62rem;background:#141318;color:#efeaf7;font:1rem/1.5 system-ui;padding:4vw}h1{font-size:clamp(2rem,6vw,4rem);line-height:1;margin:1.5rem 0;color:#d8fb84;letter-spacing:-.05em}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:1rem}video{width:100%;border-radius:1rem;background:#23212c;aspect-ratio:9/16}p{color:#d9ceee}
 </style>
-<main><h1>Vídeos del día</h1><p>Cuatro retos difíciles con voz y solución. Activa el sonido y elige tu reto.</p><div></div></main>
+<main><h1>Vídeos del día</h1><p>Activa el sonido y elige tu reto. Cuando se acabe el tiempo, deja tu respuesta en los comentarios.</p><div></div></main>
 <script>
 const day = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 for(const [topic,title] of [['clavalo','Clávalo'],['ojo','Tu Ojo Miente'],['quiz','¿Te La Sabes Ya?'],['ciencia','Ciencia Inquieta']]){
@@ -12,7 +12,7 @@ for(const [topic,title] of [['clavalo','Clávalo'],['ojo','Tu Ojo Miente'],['qui
   const video=document.createElement('video');
   video.controls=true;video.playsInline=true;video.preload='metadata';
   video.setAttribute('aria-label',title);
-  video.src='retos/'+day+'/noche-'+topic+'-3.mp4';
+  video.src='retos/'+day+'/comentarios-'+topic+'-3.mp4';
   card.append(video);document.querySelector('div').append(card);
 }
 </script></html>
