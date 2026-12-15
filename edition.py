@@ -5,8 +5,10 @@ import shutil
 import subprocess
 import sys
 import venv
-from datetime import date
+from datetime import date, timedelta
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 BASE = Path(__file__).resolve().parent
 FIRST = date(2026, 12, 14)
@@ -17,6 +19,7 @@ START = {
     'ciencia': '05d2d748991771359f7ef358b548aa6adb49eb0e9bbb78014060ff6f737923fe',
 }
 
+@cache
 def python_for_render():
     path = BASE / '.venv-night'
     venv.create(path, with_pip=True)
@@ -25,10 +28,11 @@ def python_for_render():
                     'Pillow==11.3.0', 'numpy==2.2.6', 'imageio-ffmpeg==0.6.0'], check=True)
     return python
 
-def edition(day):
+def edition(day, target=None):
     if day < FIRST:
         raise ValueError('Fecha anterior al estreno')
-    target = BASE / 'public' / 'retos' / day.isoformat()
+    if target is None:
+        target = BASE / 'public' / 'retos' / day.isoformat()
     target.mkdir(exist_ok=True, parents=True)
     if day != FIRST:
         subprocess.run([python_for_render(), str(BASE / 'nightly.py'), day.isoformat()],
@@ -49,5 +53,19 @@ def edition(day):
         mp4.with_suffix('.json').write_text(json.dumps(manifest), encoding='utf8')
         print(day, topic, len(data), digest)
 
+def prepare_editions(today):
+    # Postora busca la edición con voz por fecha en Madrid desde las 08:00.
+    edition(today)
+    # Un fallo de la edición anticipada no debe bloquear los vídeos de hoy.
+    tomorrow = today + timedelta(days=1)
+    with TemporaryDirectory(dir=BASE) as folder:
+        try:
+            edition(tomorrow, Path(folder))
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            print(f'::warning::Sin edición anticipada para {tomorrow}. {error}', file=sys.stderr)
+            return
+        # Conservar los vídeos sin voz que render.mjs ya ha preparado.
+        shutil.copytree(folder, BASE / 'public' / 'retos' / tomorrow.isoformat(), dirs_exist_ok=True)
+
 if __name__ == '__main__':
-    edition(date.fromisoformat(sys.argv[1]))
+    prepare_editions(date.fromisoformat(sys.argv[1]))
